@@ -1,5 +1,13 @@
 class Equipamento {
-    constructor({ id = null, clienteId, tipo, marca, modelo, numeroSerie = null, observacoes = null }) {
+    constructor({
+        id = null,
+        clienteId,
+        tipo,
+        marca,
+        modelo,
+        numeroSerie = null,
+        observacoes = null
+    }) {
         this.id = id;
         this.clienteId = clienteId;
         this.tipo = tipo;
@@ -11,12 +19,28 @@ class Equipamento {
 
     validar() {
         const erros = [];
-        if (!this.clienteId) {
-            erros.push('É obrigatório vincular um cliente ao equipamento.');
+
+        const clienteId = Number(this.clienteId);
+
+        if (
+            !Number.isInteger(clienteId) ||
+            clienteId <= 0
+        ) {
+            erros.push('Informe um cliente válido.');
         }
-        if (!this.tipo || !this.marca || !this.modelo) {
-            erros.push('Tipo, marca e modelo são obrigatórios.');
+
+        if (!this.tipo || !String(this.tipo).trim()) {
+            erros.push('O tipo do equipamento é obrigatório.');
         }
+
+        if (!this.marca || !String(this.marca).trim()) {
+            erros.push('A marca do equipamento é obrigatória.');
+        }
+
+        if (!this.modelo || !String(this.modelo).trim()) {
+            erros.push('O modelo do equipamento é obrigatório.');
+        }
+
         return erros;
     }
 }

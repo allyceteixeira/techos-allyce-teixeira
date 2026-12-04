@@ -1,59 +1,106 @@
+
 class OrdemServico {
-    static STATUS_VALIDOS = ['ABERTA', 'EM_ANDAMENTO', 'CONCLUIDA', 'CANCELADA'];
 
-    constructor({
-        id = null,
-        protocolo = null,
-        clienteId,
-        equipamentoId,
-        tecnicoId = null,
-        relatoDefeito,
-        laudoTecnico = null,
-        status = 'ABERTA',
-        valorServico = 0.00
-    }) {
-        this.id = id;
-        this.protocolo = protocolo || OrdemServico.gerarProtocolo();
-        this.clienteId = clienteId;
-        this.equipamentoId = equipamentoId;
-        this.tecnicoId = tecnicoId;
-        this.relatoDefeito = relatoDefeito;
-        this.laudoTecnico = laudoTecnico;
-        this.status = status;
-        this.valorServico = Number(valorServico) || 0.00;
-    }
+    static STATUS_VALIDOS = [
+        'ABERTA',
+        'EM_ANDAMENTO',
+        'CONCLUIDA',
+        'CANCELADA'
+    ];
 
-    static gerarProtocolo() {
-        const agora = new Date();
-        const ano = agora.getFullYear();
-        const aleatorio = Math.floor(1000 + Math.random() * 9000);
-        return `OS-${ano}-${aleatorio}`;
-    }
+    constructor(dados = {}) {
 
-    alterarStatus(novoStatus) {
-        if (!OrdemServico.STATUS_VALIDOS.includes(novoStatus)) {
-            throw new Error(`Status inválido: ${novoStatus}`);
+        this.id = dados.id || null;
+
+        // PROTOCOLO
+        this.protocolo = dados.protocolo ||
+            `OS-${Date.now()}`;
+
+        // CLIENTE
+        this.clienteId = Number(
+            dados.clienteId ?? dados.cliente_id
+        );
+
+        // EQUIPAMENTO
+        this.equipamentoId = Number(
+            dados.equipamentoId ?? dados.equipamento_id
+        );
+
+        // TÉCNICO
+        this.tecnicoId =
+            dados.tecnicoId ?? dados.tecnico_id ?? null;
+
+        if (this.tecnicoId === '') {
+            this.tecnicoId = null;
         }
-        this.status = novoStatus;
+
+        // RELATO DO DEFEITO
+        this.relatoDefeito =
+            dados.relatoDefeito ??
+            dados.relato_defeito ??
+            '';
+
+        // LAUDO TÉCNICO
+        this.laudoTecnico =
+            dados.laudoTecnico ??
+            dados.laudo_tecnico ??
+            '';
+
+        // STATUS
+        this.status = dados.status || 'ABERTA';
+
+        // VALOR DO SERVIÇO
+        this.valorServico =
+            dados.valorServico !== undefined
+                ? Number(dados.valorServico)
+                : dados.valor_servico !== undefined
+                    ? Number(dados.valor_servico)
+                    : 0;
     }
+
+    // ======================================
+    // VALIDAR ORDEM DE SERVIÇO
+    // ======================================
 
     validar() {
+
         const erros = [];
-        if (!this.clienteId) {
-            erros.push('Cliente é obrigatório para abrir a OS.');
+
+        if (!this.protocolo ||
+            this.protocolo.trim() === '') {
+            erros.push('O protocolo é obrigatório.');
         }
-        if (!this.equipamentoId) {
-            erros.push('Equipamento é obrigatório para abrir a OS.');
+
+        if (!Number.isInteger(this.clienteId) ||
+            this.clienteId <= 0) {
+            erros.push('Selecione um cliente válido.');
         }
-        if (!this.relatoDefeito || this.relatoDefeito.trim().length < 5) {
-            erros.push('Relato do defeito é obrigatório.');
+
+        if (!Number.isInteger(this.equipamentoId) ||
+            this.equipamentoId <= 0) {
+            erros.push('Selecione um equipamento válido.');
         }
+
+        if (this.tecnicoId !== null &&
+            (!Number.isInteger(Number(this.tecnicoId)) ||
+             Number(this.tecnicoId) <= 0)) {
+            erros.push('Selecione um técnico válido.');
+        }
+
+        if (typeof this.relatoDefeito !== 'string' ||
+            !this.relatoDefeito.trim()) {
+            erros.push('Informe o defeito do equipamento.');
+        }
+
         if (!OrdemServico.STATUS_VALIDOS.includes(this.status)) {
-            erros.push('Status da OS inválido.');
+            erros.push('O status da ordem de serviço é inválido.');
         }
-        if (this.valorServico < 0) {
-            erros.push('Valor do serviço não pode ser negativo.');
+
+        if (!Number.isFinite(this.valorServico) ||
+            this.valorServico < 0) {
+            erros.push('O valor do serviço é inválido.');
         }
+
         return erros;
     }
 }

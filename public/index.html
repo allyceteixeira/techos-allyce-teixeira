@@ -1,0 +1,397 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechOS | Gestão de Assistência Técnica</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <!-- TELA DE LOGIN -->
+    <section id="pagina-login" class="painel" style="max-width: 400px; margin: 80px auto;">
+        <h1>Entrar no TechOS</h1>
+
+        <form id="form-login">
+            <label for="login-email">E-mail</label>
+            <input type="email" id="login-email" placeholder="email@exemplo.com" required>
+
+            <label for="login-senha">Senha</label>
+            <input type="password" id="login-senha" placeholder="Digite sua senha" required>
+
+            <button type="submit">Entrar</button>
+            <p id="login-erro" style="color: red;"></p>
+        </form>
+    </section>
+
+    <!-- MENU LATERAL -->
+    <aside class="sidebar" style="display:none">
+        <h2>TechOS</h2>
+        <p>Sistema de Gestão</p>
+
+        <nav>
+            <a href="#" data-perfis="ADMIN,ATENDENTE,TECNICO"
+               onclick="mostrarPagina('dashboard'); return false;">Dashboard</a>
+
+            <a href="#" data-perfis="ADMIN,ATENDENTE,TECNICO"
+               onclick="mostrarPagina('clientes'); return false;">Clientes</a>
+
+            <a href="#" data-perfis="ADMIN,ATENDENTE,TECNICO"
+               onclick="mostrarPagina('equipamentos'); return false;">Equipamentos</a>
+
+            <a href="#" data-perfis="ADMIN,ATENDENTE,TECNICO"
+               onclick="mostrarPagina('ordens'); return false;">Ordens de Serviço</a>
+
+            <a href="#" data-perfis="ADMIN"
+               onclick="mostrarPagina('usuarios'); return false;">Usuários</a>
+        </nav>
+
+        <button type="button" onclick="sairSistema()">
+            Sair do sistema
+        </button>
+    </aside>
+
+    <main style="display:none">
+
+        <!-- DASHBOARD -->
+        <section id="pagina-dashboard" class="pagina">
+
+            <header>
+                <h1>Painel Principal</h1>
+                <p>Bem-vinda ao sistema TechOS!</p>
+            </header>
+
+            <section class="cards">
+
+                <div class="card">
+                    <h3>Clientes</h3>
+                    <p id="total-clientes">0</p>
+                </div>
+
+                <div class="card">
+                    <h3>Equipamentos</h3>
+                    <p id="total-equipamentos">0</p>
+                </div>
+
+                <div class="card">
+                    <h3>Ordens de Serviço</h3>
+                    <p id="total-os">0</p>
+                </div>
+
+                <div class="card">
+                    <h3>Em andamento</h3>
+                    <p id="os-andamento">0</p>
+                </div>
+
+            </section>
+        </section>
+
+        <!-- CLIENTES -->
+        <section id="pagina-clientes" class="pagina" style="display:none">
+
+            <header>
+                <h1>Gerenciamento de Clientes</h1>
+                <p>Cadastre e gerencie seus clientes.</p>
+            </header>
+
+            <div class="painel" data-perfis="ADMIN,ATENDENTE">
+                <h2>Novo Cliente</h2>
+
+                <form id="form-cliente">
+                    <input type="text" id="nome" placeholder="Nome completo" required>
+                    <input type="text" id="cpfCnpj" placeholder="CPF ou CNPJ" required>
+                    <input type="text" id="telefone" placeholder="Telefone">
+                    <input type="email" id="email" placeholder="E-mail">
+                    <input type="text" id="endereco" placeholder="Endereço">
+
+                    <button type="submit">Cadastrar Cliente</button>
+
+                    <button type="button"
+                        onclick="cancelarEdicao()"
+                        id="btn-cancelar"
+                        style="display:none">
+                        Cancelar edição
+                    </button>
+                </form>
+            </div>
+
+            <div class="painel">
+                <h2>Clientes Cadastrados</h2>
+
+                <input type="text" id="pesquisa-cliente"
+                    placeholder="Pesquisar por nome ou CPF..."
+                    oninput="filtrarClientes()">
+
+                <div style="overflow-x:auto">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Nome</th>
+                                <th>CPF/CNPJ</th>
+                                <th>Telefone</th>
+                                <th>E-mail</th>
+                                <th>Endereço</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lista-clientes"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- EQUIPAMENTOS -->
+        <section id="pagina-equipamentos" class="pagina" style="display:none">
+
+            <header>
+                <h1>Gerenciamento de Equipamentos</h1>
+                <p>Cadastre e gerencie os equipamentos dos clientes.</p>
+            </header>
+
+            <div class="painel" data-perfis="ADMIN,ATENDENTE">
+                <h2 id="titulo-form-equipamento">Novo Equipamento</h2>
+
+                <form id="form-equipamento">
+
+                    <label for="equipamento-cliente">Cliente proprietário</label>
+                    <select id="equipamento-cliente" required>
+                        <option value="">Selecione um cliente</option>
+                    </select>
+
+                    <label for="equipamento-tipo">Tipo</label>
+                    <input type="text" id="equipamento-tipo"
+                        placeholder="Notebook, Desktop, Impressora..." required>
+
+                    <label for="equipamento-marca">Marca</label>
+                    <input type="text" id="equipamento-marca"
+                        placeholder="Dell, Lenovo, HP..." required>
+
+                    <label for="equipamento-modelo">Modelo</label>
+                    <input type="text" id="equipamento-modelo"
+                        placeholder="Modelo do equipamento" required>
+
+                    <label for="equipamento-serie">Número de série</label>
+                    <input type="text" id="equipamento-serie"
+                        placeholder="Número de série">
+
+                    <label for="equipamento-observacoes">Observações</label>
+                    <textarea id="equipamento-observacoes"
+                        placeholder="Informações adicionais"></textarea>
+
+                    <button type="submit" id="btn-salvar-equipamento">
+                        Cadastrar Equipamento
+                    </button>
+
+                    <button type="button"
+                        id="btn-cancelar-equipamento"
+                        onclick="cancelarEdicaoEquipamento()"
+                        style="display:none">
+                        Cancelar edição
+                    </button>
+                </form>
+            </div>
+
+            <div class="painel">
+                <h2>Equipamentos Cadastrados</h2>
+
+                <input type="text" id="pesquisa-equipamento"
+                    placeholder="Pesquisar por cliente, marca ou modelo..."
+                    oninput="filtrarEquipamentos()">
+
+                <div style="overflow-x:auto">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Cliente</th>
+                                <th>Tipo</th>
+                                <th>Marca</th>
+                                <th>Modelo</th>
+                                <th>Número de série</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lista-equipamentos"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ORDENS DE SERVIÇO -->
+        <section id="pagina-ordens" class="pagina" style="display:none">
+
+            <header>
+                <h1>Gerenciamento de Ordens de Serviço</h1>
+                <p>Abra, acompanhe e gerencie as ordens de serviço.</p>
+            </header>
+
+            <div class="painel" data-perfis="ADMIN,ATENDENTE">
+                <h2 id="titulo-form-os">Nova Ordem de Serviço</h2>
+
+                <form id="form-os">
+
+                    <label for="os-protocolo">Protocolo</label>
+                    <input type="text" id="os-protocolo" readonly>
+
+                    <label for="os-cliente">Cliente</label>
+                    <select id="os-cliente" required>
+                        <option value="">Selecione um cliente</option>
+                    </select>
+
+                    <label for="os-equipamento">Equipamento</label>
+                    <select id="os-equipamento" required disabled>
+                        <option value="">Selecione um cliente primeiro</option>
+                    </select>
+
+                    <label for="os-tecnico">Técnico responsável</label>
+                    <select id="os-tecnico">
+                        <option value="">Sem técnico definido</option>
+                    </select>
+
+                    <label for="os-relato">Relato do defeito</label>
+                    <textarea id="os-relato"
+                        placeholder="Descreva o problema informado pelo cliente..."
+                        required></textarea>
+
+                    <label for="os-laudo">Laudo técnico</label>
+                    <textarea id="os-laudo"
+                        placeholder="Diagnóstico e solução técnica..."></textarea>
+
+                    <label for="os-valor">Valor do serviço (R$)</label>
+                    <input type="number" id="os-valor"
+                        min="0" step="0.01" value="0" required>
+
+                    <label for="os-status">Status</label>
+                    <select id="os-status" required>
+                        <option value="ABERTA">Aberta</option>
+                        <option value="EM_ANDAMENTO">Em andamento</option>
+                        <option value="CONCLUIDA">Concluída</option>
+                        <option value="CANCELADA">Cancelada</option>
+                    </select>
+
+                    <button type="submit" id="btn-salvar-os">
+                        Cadastrar Ordem de Serviço
+                    </button>
+
+                    <button type="button"
+                        id="btn-cancelar-os"
+                        onclick="cancelarEdicaoOS()"
+                        style="display:none">
+                        Cancelar edição
+                    </button>
+                </form>
+            </div>
+
+            <div class="painel">
+                <h2>Ordens de Serviço Cadastradas</h2>
+
+                <input type="text" id="pesquisa-os"
+                    placeholder="Pesquisar por protocolo ou cliente..."
+                    oninput="filtrarOrdensOS()">
+
+                <div style="overflow-x:auto">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Protocolo</th>
+                                <th>Cliente</th>
+                                <th>Equipamento</th>
+                                <th>Técnico</th>
+                                <th>Status</th>
+                                <th>Valor</th>
+                                <th>Data de abertura</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lista-os"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- USUÁRIOS -->
+        <section id="pagina-usuarios" class="pagina" style="display:none">
+
+            <header>
+                <h1>Gerenciamento de Usuários</h1>
+                <p>Cadastre e gerencie os profissionais do TechOS.</p>
+            </header>
+
+            <div class="painel">
+
+                <h2>Novo Usuário</h2>
+
+                <form id="form-usuario">
+
+                    <label for="usuario-nome">Nome completo</label>
+                    <input type="text" id="usuario-nome"
+                        placeholder="Nome do profissional" required>
+
+                    <label for="usuario-email">E-mail</label>
+                    <input type="email" id="usuario-email"
+                        placeholder="email@exemplo.com" required>
+
+                    <label for="usuario-senha">Senha</label>
+                    <input type="password" id="usuario-senha"
+                        placeholder="Digite uma senha"
+                        minlength="4" required>
+
+                    <label for="usuario-perfil">Perfil de acesso</label>
+                    <select id="usuario-perfil" required>
+                        <option value="TECNICO">Técnico</option>
+                        <option value="ADMIN">Administrador</option>
+                        <option value="ATENDENTE">Atendente</option>
+                    </select>
+
+                    <button type="submit" id="btn-salvar-usuario">
+                        Cadastrar Usuário
+                    </button>
+
+                    <button type="button"
+                        id="btn-cancelar-usuario"
+                        onclick="cancelarEdicaoUsuario()"
+                        style="display:none">
+                        Cancelar edição
+                    </button>
+                </form>
+            </div>
+
+            <div class="painel">
+                <h2>Usuários Cadastrados</h2>
+
+                <input type="text" id="pesquisa-usuario"
+                    placeholder="Pesquisar por nome ou e-mail..."
+                    oninput="filtrarUsuarios()">
+
+                <div style="overflow-x:auto">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Nome</th>
+                                <th>E-mail</th>
+                                <th>Perfil</th>
+                                <th>Data de cadastro</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lista-usuarios"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- JAVASCRIPT -->
+    <script src="js/app.js"></script>
+    <script src="js/equipamentos.js"></script>
+    <script src="js/ordens.js"></script>
+    <script src="js/usuarios.js"></script>
+
+</body>
+</html>

@@ -1,158 +1,304 @@
+
 const { pool } = require('../config/database');
 const OrdemServico = require('../models/OrdemServico');
 
 class OrdemServicoController {
+
+    // ==========================================
+    // LISTAR ORDENS DE SERVIÇO
+    // ==========================================
+
     static async listar(req, res) {
         try {
-            const { status } = req.query;
-            const parametros = [];
-            let sql = `
-                SELECT os.*,
-                       c.nome AS cliente_nome,
-                       e.tipo AS equipamento_tipo,
-                       e.marca AS equipamento_marca,
-                       e.modelo AS equipamento_modelo
+            const [rows] = await pool.query(`
+                SELECT
+                    os.*,
+                    c.nome AS cliente_nome,
+                    e.tipo AS equipamento_tipo,
+                    e.marca AS equipamento_marca,
+                    e.modelo AS equipamento_modelo,
+                    u.nome AS tecnico_nome
                 FROM ordens_servico os
                 INNER JOIN clientes c ON os.cliente_id = c.id
                 INNER JOIN equipamentos e ON os.equipamento_id = e.id
-            `;
+                LEFT JOIN usuarios u ON os.tecnico_id = u.id
+                ORDER BY os.id DESC
+            `);
 
-            if (status) {
-                if (!OrdemServico.STATUS_VALIDOS.includes(status)) {
-                    return res.status(400).json({ erro: 'Status da OS inválido.' });
-                }
-                sql += ' WHERE os.status = ?';
-                parametros.push(status);
-            }
-
-            sql += ' ORDER BY os.id DESC';
-
-            const [rows] = await pool.query(sql, parametros);
             return res.json(rows);
+
         } catch (erro) {
-            console.error('Erro ao listar ordens de serviço:', erro);
-            return res.status(500).json({ erro: 'Erro interno ao buscar ordens de serviço.' });
+            console.error('Erro ao listar OS:', erro);
+
+            return res.status(500).json({
+                erro: 'Erro ao buscar ordens de serviço.'
+            });
         }
     }
+
+    // ==========================================
+    // BUSCAR POR PROTOCOLO
+    // ==========================================
 
     static async buscarPorProtocolo(req, res) {
         try {
             const { codigo } = req.params;
+
             const [rows] = await pool.query(
-                `
-                SELECT os.*,
-                       c.nome AS cliente_nome,
-                       c.telefone AS cliente_telefone,
-                       e.tipo AS equipamento_tipo,
-                       e.marca AS equipamento_marca,
-                       e.modelo AS equipamento_modelo
-                FROM ordens_servico os
-                INNER JOIN clientes c ON os.cliente_id = c.id
-                INNER JOIN equipamentos e ON os.equipamento_id = e.id
-                WHERE os.protocolo = ?
-                `,
+                'SELECT * FROM ordens_servico WHERE protocolo = ?',
                 [codigo]
             );
 
-            if (rows.length === 0) {
-                return res.status(404).json({ erro: 'Ordem de serviço não encontrada para este protocolo.' });
+            if (!rows.length) {
+                return res.status(404).json({
+                    erro: 'Ordem de serviço não encontrada.'
+                });
             }
 
             return res.json(rows[0]);
+
         } catch (erro) {
-            console.error('Erro ao buscar OS por protocolo:', erro);
-            return res.status(500).json({ erro: 'Erro interno ao buscar ordem de serviço.' });
+            console.error('Erro ao buscar OS:', erro);
+
+            return res.status(500).json({
+                erro: 'Erro ao buscar ordem de serviço.'
+            });
         }
     }
+
+    // ==========================================
+    // CADASTRAR ORDEM DE SERVIÇO
+    // ==========================================
 
     static async criar(req, res) {
         try {
             const os = new OrdemServico(req.body);
             const erros = os.validar();
 
-            if (erros.length > 0) {
+            if (erros.length) {
                 return res.status(400).json({ erros });
             }
 
+            const [equipamentos] = await pool.query(
+                `SELECT id FROM equipamentos
+                 WHERE id = ? AND cliente_id = ?`,
+                [os.equipamentoId, os.clienteId]
+            );
+
+            if (!equipamentos.length) {
+                return res.status(400).json({
+                    erro: 'O equipamento não pertence ao cliente selecionado.'
+                });
+            }
+
+            const tecnicoId = os.tecnicoId
+                ? Number(os.tecnicoId)
+                : null;
+
             const [resultado] = await pool.query(
-                `INSERT INTO ordens_servico
-                 (protocolo, cliente_id, equipamento_id, tecnico_id, relato_defeito, laudo_tecnico, status, valor_servico)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+                `INSERT INTO ordens_servico (
+                    protocolo,
+                    cliente_id,
+                    equipamento_id,
+                    tecnico_id,
+                    relato_defeito,
+                    laudo_tecnico,
+                    status,
+                    valor_servico
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
                 [
                     os.protocolo,
                     os.clienteId,
                     os.equipamentoId,
-                    os.tecnicoId,
+                    tecnicoId,
                     os.relatoDefeito,
-                    os.laudoTecnico,
+                    os.laudoTecnico || null,
                     os.status,
                     os.valorServico
                 ]
             );
 
-            os.id = resultado.insertId;
             return res.status(201).json({
-                mensagem: 'Ordem de serviço aberta com sucesso!',
-                ordemServico: os
+                mensagem: 'Ordem de serviço cadastrada com sucesso!',
+                id: resultado.insertId,
+                protocolo: os.protocolo
             });
+
         } catch (erro) {
-            console.error('Erro ao criar ordem de serviço:', erro);
-            if (erro.code === 'ER_NO_REFERENCED_ROW_2') {
-                return res.status(400).json({ erro: 'Cliente, equipamento ou técnico informado não existe.' });
+            console.error('Erro ao cadastrar OS:', erro);
+
+            if (erro.code === 'ER_DUP_ENTRY') {
+                return res.status(409).json({
+                    erro: 'Este protocolo já está cadastrado.'
+                });
             }
-            return res.status(500).json({ erro: 'Erro interno ao abrir ordem de serviço.' });
+
+            if (erro.code === 'ER_NO_REFERENCED_ROW_2') {
+                return res.status(400).json({
+                    erro: 'Cliente, equipamento ou técnico não encontrado.'
+                });
+            }
+
+            return res.status(500).json({
+                erro: 'Erro interno ao cadastrar ordem de serviço.'
+            });
         }
     }
 
-    static async atualizar(req, res) {
-        try {
-            const { id } = req.params;
-            const { status, laudoTecnico, tecnicoId, valorServico } = req.body;
+    // ==========================================
+    // ATUALIZAR ORDEM DE SERVIÇO COM TRANSAÇÃO
+    // ==========================================
 
-            const [rows] = await pool.query('SELECT * FROM ordens_servico WHERE id = ?', [id]);
-            if (rows.length === 0) {
-                return res.status(404).json({ erro: 'Ordem de serviço não encontrada.' });
+    static async atualizar(req, res) {
+        let conexao;
+
+        try {
+            const id = Number(req.params.id);
+
+            if (!Number.isInteger(id) || id <= 0) {
+                return res.status(400).json({
+                    erro: 'ID inválido.'
+                });
+            }
+
+            conexao = await pool.getConnection();
+
+            await conexao.beginTransaction();
+
+            const [rows] = await conexao.query(
+                'SELECT * FROM ordens_servico WHERE id = ? FOR UPDATE',
+                [id]
+            );
+
+            if (!rows.length) {
+                await conexao.rollback();
+
+                return res.status(404).json({
+                    erro: 'Ordem de serviço não encontrada.'
+                });
             }
 
             const atual = rows[0];
 
-            if (status && !OrdemServico.STATUS_VALIDOS.includes(status)) {
-                return res.status(400).json({ erro: 'Status da OS inválido.' });
+            const status = req.body.status ?? atual.status;
+
+            const relato = req.body.relatoDefeito ??
+                atual.relato_defeito;
+
+            const laudo = req.body.laudoTecnico ??
+                atual.laudo_tecnico;
+
+            const tecnico = req.body.tecnicoId !== undefined
+                ? (req.body.tecnicoId || null)
+                : atual.tecnico_id;
+
+            const valor = req.body.valorServico !== undefined
+                ? Number(req.body.valorServico)
+                : Number(atual.valor_servico);
+
+            if (!OrdemServico.STATUS_VALIDOS.includes(status)) {
+                await conexao.rollback();
+
+                return res.status(400).json({
+                    erro: 'Status inválido.'
+                });
             }
 
-            const novoStatus = status || atual.status;
-            const novoLaudo = laudoTecnico !== undefined ? laudoTecnico : atual.laudo_tecnico;
-            const novoTecnico = tecnicoId !== undefined ? tecnicoId : atual.tecnico_id;
-            const novoValor = valorServico !== undefined ? Number(valorServico) : Number(atual.valor_servico);
+            if (!Number.isFinite(valor) || valor < 0) {
+                await conexao.rollback();
 
-            if (novoValor < 0) {
-                return res.status(400).json({ erro: 'Valor do serviço não pode ser negativo.' });
+                return res.status(400).json({
+                    erro: 'Valor do serviço inválido.'
+                });
             }
 
-            await pool.query(
+            await conexao.query(
                 `UPDATE ordens_servico
-                 SET status = ?, laudo_tecnico = ?, tecnico_id = ?, valor_servico = ?
+                 SET status = ?,
+                     relato_defeito = ?,
+                     laudo_tecnico = ?,
+                     tecnico_id = ?,
+                     valor_servico = ?
                  WHERE id = ?`,
-                [novoStatus, novoLaudo, novoTecnico, novoValor, id]
+                [
+                    status,
+                    relato,
+                    laudo,
+                    tecnico,
+                    valor,
+                    id
+                ]
             );
 
+            await conexao.commit();
+
             return res.json({
-                mensagem: 'Ordem de serviço atualizada com sucesso!',
-                ordemServico: {
-                    id: Number(id),
-                    protocolo: atual.protocolo,
-                    status: novoStatus,
-                    laudoTecnico: novoLaudo,
-                    tecnicoId: novoTecnico,
-                    valorServico: novoValor
-                }
+                mensagem: 'Ordem de serviço atualizada com sucesso!'
             });
+
         } catch (erro) {
-            console.error('Erro ao atualizar ordem de serviço:', erro);
-            if (erro.code === 'ER_NO_REFERENCED_ROW_2') {
-                return res.status(400).json({ erro: 'Técnico informado não existe.' });
+            if (conexao) {
+                try {
+                    await conexao.rollback();
+                } catch (erroRollback) {
+                    console.error('Erro ao desfazer transação:', erroRollback);
+                }
             }
-            return res.status(500).json({ erro: 'Erro interno ao atualizar ordem de serviço.' });
+
+            console.error('Erro ao atualizar OS:', erro);
+
+            if (erro.code === 'ER_NO_REFERENCED_ROW_2') {
+                return res.status(400).json({
+                    erro: 'Técnico não encontrado.'
+                });
+            }
+
+            return res.status(500).json({
+                erro: 'Erro ao atualizar ordem de serviço.'
+            });
+
+        } finally {
+            if (conexao) {
+                conexao.release();
+            }
+        }
+    }
+
+    // ==========================================
+    // EXCLUIR ORDEM DE SERVIÇO
+    // ==========================================
+
+    static async excluir(req, res) {
+        try {
+            const id = Number(req.params.id);
+
+            if (!Number.isInteger(id) || id <= 0) {
+                return res.status(400).json({
+                    erro: 'ID inválido.'
+                });
+            }
+
+            const [resultado] = await pool.query(
+                'DELETE FROM ordens_servico WHERE id = ?',
+                [id]
+            );
+
+            if (!resultado.affectedRows) {
+                return res.status(404).json({
+                    erro: 'Ordem de serviço não encontrada.'
+                });
+            }
+
+            return res.json({
+                mensagem: 'Ordem de serviço excluída com sucesso!'
+            });
+
+        } catch (erro) {
+            console.error('Erro ao excluir OS:', erro);
+
+            return res.status(500).json({
+                erro: 'Erro ao excluir ordem de serviço.'
+            });
         }
     }
 }

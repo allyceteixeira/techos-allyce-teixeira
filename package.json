@@ -1,22 +1,19 @@
 {
   "name": "techos-core-allyce-teixeira-main",
   "version": "1.0.0",
-  "description": "Projeto desenvolvido individualmente na Unidade Curricular de **Desenvolvimento de Sistemas** (200h / 40 Encontros).",
-  "main": "index.js",
-  "directories": {
-    "doc": "docs"
-  },
+  "description": "Sistema de Gestão de Ordens de Serviço — TechOS",
+  "main": "src/server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node src/server.js",
+    "test": "jest --runInBand"
   },
+  "author": "Allyce Teixeira",
+  "license": "ISC",
+  "type": "commonjs",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/allyceteixeira/techos-allyce-teixeira.git"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
   "bugs": {
     "url": "https://github.com/allyceteixeira/techos-allyce-teixeira/issues"
   },
@@ -28,5 +25,9 @@
     "express": "^5.3.0",
     "jsonwebtoken": "^9.0.3",
     "mysql2": "^3.24.6"
+  },
+  "devDependencies": {
+    "jest": "^30.5.2",
+    "supertest": "^7.3.2"
   }
 }
