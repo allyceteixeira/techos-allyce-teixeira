@@ -9,7 +9,7 @@
 body {
     display: flex;
     background: #f1f5f9;
-    color: #1e293b;
+    color: #0f172a;
 }
 
 .sidebar {
@@ -57,7 +57,7 @@ header h1 {
 }
 
 header p {
-    color: #64748b;
+    color: #475569;
     margin-top: 8px;
 }
 
@@ -74,9 +74,10 @@ header p {
     box-shadow: 0 3px 12px #0000000a;
 }
 
-.card h3 {
-    color: #64748b;
+.card h2 {
+    color: #475569;
     font-size: 15px;
+    font-weight: normal;
 }
 
 .card p {
@@ -92,7 +93,7 @@ header p {
 
 .painel p {
     margin-top: 15px;
-    color: #64748b;
+    color: #475569;
 }
 
 @media (max-width: 900px) {
