@@ -1,0 +1,798 @@
+
+openapi: 3.0.3
+
+info:
+  title: TechOS API
+  description: |
+    API REST do sistema TechOS - Sistema de Gestão de Ordens de Serviço.
+    Desenvolvido por Allyce Teixeira no SENAI Pernambuco - Unidade Belo Jardim.
+    A autenticação utiliza JWT. Após realizar login, informe o token
+    no botão Authorize para acessar as rotas protegidas.
+  version: 1.0.0
+  contact:
+    name: Allyce Teixeira
+  license:
+    name: Uso acadêmico
+
+servers:
+  - url: http://localhost:3000
+    description: Ambiente local de desenvolvimento
+
+tags:
+  - name: Autenticação
+    description: Login e geração de token JWT.
+  - name: Clientes
+    description: Cadastro, consulta, atualização e exclusão de clientes.
+  - name: Equipamentos
+    description: Gerenciamento dos equipamentos dos clientes.
+  - name: Ordens de Serviço
+    description: Gerenciamento das ordens de serviço.
+  - name: Usuários
+    description: Administração dos usuários do sistema.
+  - name: Sistema
+    description: Informações gerais e disponibilidade da API.
+
+paths:
+
+  /api/auth/login:
+    post:
+      operationId: realizarLogin
+      tags:
+        - Autenticação
+      summary: Realizar login
+      description: Autentica o usuário e retorna um token JWT válido por 8 horas.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - senha
+              properties:
+                email:
+                  type: string
+                  example: admin@techos.com
+                senha:
+                  type: string
+                  format: password
+                  example: senha123
+      responses:
+        '200':
+          description: Login realizado com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mensagem:
+                    type: string
+                  token:
+                    type: string
+                  usuario:
+                    $ref: '#/components/schemas/UsuarioLogin'
+        '400':
+          description: E-mail ou senha não informados
+        '401':
+          description: E-mail ou senha inválidos
+        '500':
+          description: Erro interno
+
+  /api/clientes:
+    get:
+      operationId: listarClientes
+      tags:
+        - Clientes
+      summary: Listar clientes
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Lista de clientes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Cliente'
+        '401':
+          description: Token ausente ou inválido
+        '500':
+          description: Erro interno
+
+    post:
+      operationId: cadastrarCliente
+      tags:
+        - Clientes
+      summary: Cadastrar cliente
+      description: Acesso permitido aos perfis ADMIN e ATENDENTE.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClienteEntrada'
+      responses:
+        '201':
+          description: Cliente cadastrado
+        '400':
+          description: Dados inválidos
+        '401':
+          description: Token ausente ou inválido
+        '403':
+          description: Perfil sem permissão
+        '409':
+          description: CPF/CNPJ já cadastrado
+        '500':
+          description: Erro interno
+
+  /api/clientes/{id}:
+    put:
+      operationId: atualizarCliente
+      tags:
+        - Clientes
+      summary: Atualizar cliente
+      description: Acesso permitido aos perfis ADMIN e ATENDENTE.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClienteEntrada'
+      responses:
+        '200':
+          description: Cliente atualizado
+        '400':
+          description: ID ou dados inválidos
+        '401':
+          description: Token ausente ou inválido
+        '403':
+          description: Perfil sem permissão
+        '404':
+          description: Cliente não encontrado
+        '409':
+          description: CPF/CNPJ já utilizado
+        '500':
+          description: Erro interno
+
+    delete:
+      operationId: excluirCliente
+      tags:
+        - Clientes
+      summary: Excluir cliente
+      description: Acesso permitido aos perfis ADMIN e ATENDENTE.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Cliente excluído
+        '400':
+          description: ID inválido
+        '401':
+          description: Token ausente ou inválido
+        '403':
+          description: Perfil sem permissão
+        '404':
+          description: Cliente não encontrado
+        '409':
+          description: Cliente possui registros vinculados
+        '500':
+          description: Erro interno
+
+  /api/equipamentos:
+    get:
+      operationId: listarEquipamentos
+      tags:
+        - Equipamentos
+      summary: Listar equipamentos
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Lista de equipamentos
+        '401':
+          description: Token ausente ou inválido
+        '500':
+          description: Erro interno
+
+    post:
+      operationId: cadastrarEquipamento
+      tags:
+        - Equipamentos
+      summary: Cadastrar equipamento
+      description: Acesso permitido aos perfis ADMIN e ATENDENTE.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EquipamentoEntrada'
+      responses:
+        '201':
+          description: Equipamento cadastrado
+        '400':
+          description: Dados inválidos
+        '401':
+          description: Token ausente ou inválido
+        '403':
+          description: Perfil sem permissão
+        '500':
+          description: Erro interno
+
+  /api/equipamentos/{id}:
+    get:
+      operationId: buscarEquipamentoPorId
+      tags:
+        - Equipamentos
+      summary: Buscar equipamento por ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Equipamento encontrado
+        '401':
+          description: Token ausente ou inválido
+        '404':
+          description: Equipamento não encontrado
+        '500':
+          description: Erro interno
+
+    patch:
+      operationId: atualizarEquipamento
+      tags:
+        - Equipamentos
+      summary: Atualizar equipamento
+      description: Acesso permitido aos perfis ADMIN e ATENDENTE. Aceita atualização parcial.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EquipamentoAtualizacao'
+      responses:
+        '200':
+          description: Equipamento atualizado
+        '400':
+          description: Dados inválidos
+        '401':
+          description: Token ausente ou inválido
+        '403':
+          description: Perfil sem permissão
+        '404':
+          description: Equipamento não encontrado
+        '500':
+          description: Erro interno
+
+    delete:
+      operationId: excluirEquipamento
+      tags:
+        - Equipamentos
+      summary: Excluir equipamento
+      description: Acesso permitido somente ao perfil ADMIN.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Equipamento excluído
+        '401':
+          description: Token ausente ou inválido
+        '403':
+          description: Perfil sem permissão
+        '404':
+          description: Equipamento não encontrado
+        '500':
+          description: Erro interno
+
+  /api/ordens-servico:
+    get:
+      operationId: listarOrdensServico
+      tags:
+        - Ordens de Serviço
+      summary: Listar ordens de serviço
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Lista de ordens de serviço
+        '401':
+          description: Token ausente ou inválido
+        '500':
+          description: Erro interno
+
+    post:
+      operationId: cadastrarOrdemServico
+      tags:
+        - Ordens de Serviço
+      summary: Cadastrar ordem de serviço
+      description: Acesso permitido aos perfis ADMIN e ATENDENTE.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrdemServicoEntrada'
+      responses:
+        '201':
+          description: Ordem de serviço cadastrada
+        '400':
+          description: Dados ou referências inválidas
+        '401':
+          description: Token ausente ou inválido
+        '403':
+          description: Perfil sem permissão
+        '409':
+          description: Protocolo já cadastrado
+        '500':
+          description: Erro interno
+
+  /api/ordens-servico/protocolo/{codigo}:
+    get:
+      operationId: buscarOrdemPorProtocolo
+      tags:
+        - Ordens de Serviço
+      summary: Buscar ordem de serviço por protocolo
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: codigo
+          in: path
+          required: true
+          schema:
+            type: string
+          example: OS-123456
+      responses:
+        '200':
+          description: Ordem de serviço encontrada
+        '401':
+          description: Token ausente ou inválido
+        '404':
+          description: Ordem de serviço não encontrada
+        '500':
+          description: Erro interno
+
+  /api/ordens-servico/{id}:
+    patch:
+      operationId: atualizarOrdemServico
+      tags:
+        - Ordens de Serviço
+      summary: Atualizar ordem de serviço
+      description: Acesso permitido aos perfis ADMIN e TECNICO. Aceita atualização parcial.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrdemServicoAtualizacao'
+      responses:
+        '200':
+          description: Ordem de serviço atualizada
+        '400':
+          description: Dados inválidos
+        '401':
+          description: Token ausente ou inválido
+        '403':
+          description: Perfil sem permissão
+        '404':
+          description: Ordem de serviço não encontrada
+        '500':
+          description: Erro interno
+
+    delete:
+      operationId: excluirOrdemServico
+      tags:
+        - Ordens de Serviço
+      summary: Excluir ordem de serviço
+      description: Acesso permitido somente ao perfil ADMIN.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Ordem de serviço excluída
+        '400':
+          description: ID inválido
+        '401':
+          description: Token ausente ou inválido
+        '403':
+          description: Perfil sem permissão
+        '404':
+          description: Ordem de serviço não encontrada
+        '500':
+          description: Erro interno
+
+  /api/usuarios:
+    get:
+      operationId: listarUsuarios
+      tags:
+        - Usuários
+      summary: Listar usuários
+      description: Acesso permitido somente ao perfil ADMIN.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Lista de usuários
+        '401':
+          description: Token ausente ou inválido
+        '403':
+          description: Perfil sem permissão
+        '500':
+          description: Erro interno
+
+    post:
+      operationId: cadastrarUsuario
+      tags:
+        - Usuários
+      summary: Cadastrar usuário
+      description: Acesso permitido somente ao perfil ADMIN.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UsuarioEntrada'
+      responses:
+        '201':
+          description: Usuário cadastrado
+        '400':
+          description: Dados inválidos
+        '401':
+          description: Token ausente ou inválido
+        '403':
+          description: Perfil sem permissão
+        '409':
+          description: E-mail já cadastrado
+        '500':
+          description: Erro interno
+
+  /api/usuarios/{id}:
+    put:
+      operationId: atualizarUsuario
+      tags:
+        - Usuários
+      summary: Atualizar usuário
+      description: Acesso permitido somente ao perfil ADMIN.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UsuarioAtualizacao'
+      responses:
+        '200':
+          description: Usuário atualizado
+        '400':
+          description: Dados inválidos
+        '401':
+          description: Token ausente ou inválido
+        '403':
+          description: Perfil sem permissão
+        '404':
+          description: Usuário não encontrado
+        '409':
+          description: E-mail já utilizado
+        '500':
+          description: Erro interno
+
+    delete:
+      operationId: excluirUsuario
+      tags:
+        - Usuários
+      summary: Excluir usuário
+      description: Acesso permitido somente ao perfil ADMIN.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Usuário excluído
+        '401':
+          description: Token ausente ou inválido
+        '403':
+          description: Perfil sem permissão
+        '404':
+          description: Usuário não encontrado
+        '500':
+          description: Erro interno
+
+  /api/status:
+    get:
+      operationId: consultarStatus
+      tags:
+        - Sistema
+      summary: Consultar status da API
+      security: []
+      responses:
+        '200':
+          description: API online
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sistema:
+                    type: string
+                    example: TechOS API
+                  status:
+                    type: string
+                    example: online
+                  desenvolvedora:
+                    type: string
+                    example: Allyce Teixeira
+                  instituicao:
+                    type: string
+                    example: SENAI Belo Jardim
+        '500':
+          description: Erro interno
+
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+      example: 1
+
+  schemas:
+
+    ClienteEntrada:
+      type: object
+      required:
+        - nome
+        - cpfCnpj
+        - telefone
+      properties:
+        nome:
+          type: string
+          minLength: 2
+          example: Maria Silva
+        cpfCnpj:
+          type: string
+          minLength: 11
+          example: "12345678901"
+        telefone:
+          type: string
+          minLength: 8
+          example: "81999999999"
+        email:
+          type: string
+          nullable: true
+          example: maria@email.com
+        endereco:
+          type: string
+          nullable: true
+          example: Belo Jardim - PE
+
+    Cliente:
+      allOf:
+        - $ref: '#/components/schemas/ClienteEntrada'
+        - type: object
+          properties:
+            id:
+              type: integer
+              example: 1
+
+    EquipamentoEntrada:
+      type: object
+      required:
+        - clienteId
+        - tipo
+        - marca
+        - modelo
+      properties:
+        clienteId:
+          type: integer
+          minimum: 1
+          example: 1
+        tipo:
+          type: string
+          example: Notebook
+        marca:
+          type: string
+          example: Dell
+        modelo:
+          type: string
+          example: Inspiron 15
+        numeroSerie:
+          type: string
+          nullable: true
+          example: SN123456
+        observacoes:
+          type: string
+          nullable: true
+          example: Equipamento apresenta lentidão
+
+    EquipamentoAtualizacao:
+      type: object
+      properties:
+        clienteId:
+          type: integer
+          minimum: 1
+        tipo:
+          type: string
+        marca:
+          type: string
+        modelo:
+          type: string
+        numeroSerie:
+          type: string
+          nullable: true
+        observacoes:
+          type: string
+          nullable: true
+
+    OrdemServicoEntrada:
+      type: object
+      required:
+        - clienteId
+        - equipamentoId
+        - relatoDefeito
+      properties:
+        protocolo:
+          type: string
+          example: OS-123456
+        clienteId:
+          type: integer
+          minimum: 1
+          example: 1
+        equipamentoId:
+          type: integer
+          minimum: 1
+          example: 1
+        tecnicoId:
+          type: integer
+          nullable: true
+          example: 2
+        relatoDefeito:
+          type: string
+          example: Equipamento não liga
+        laudoTecnico:
+          type: string
+          example: Fonte de alimentação danificada
+        status:
+          type: string
+          enum:
+            - ABERTA
+            - EM_ANDAMENTO
+            - CONCLUIDA
+            - CANCELADA
+          default: ABERTA
+        valorServico:
+          type: number
+          minimum: 0
+          example: 150.00
+
+    OrdemServicoAtualizacao:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - ABERTA
+            - EM_ANDAMENTO
+            - CONCLUIDA
+            - CANCELADA
+        relatoDefeito:
+          type: string
+        laudoTecnico:
+          type: string
+        tecnicoId:
+          type: integer
+          nullable: true
+        valorServico:
+          type: number
+          minimum: 0
+
+    UsuarioEntrada:
+      type: object
+      required:
+        - nome
+        - email
+        - senha
+        - perfil
+      properties:
+        nome:
+          type: string
+          minLength: 2
+          example: João Santos
+        email:
+          type: string
+          format: email
+          example: joao@techos.com
+        senha:
+          type: string
+          format: password
+          minLength: 4
+          example: senha123
+        perfil:
+          type: string
+          enum:
+            - ADMIN
+            - TECNICO
+            - ATENDENTE
+          example: TECNICO
+
+    UsuarioAtualizacao:
+      type: object
+      required:
+        - nome
+        - email
+        - perfil
+      properties:
+        nome:
+          type: string
+          example: João Santos
+        email:
+          type: string
+          format: email
+          example: joao@techos.com
+        senha:
+          type: string
+          format: password
+          minLength: 4
+        perfil:
+          type: string
+          enum:
+            - ADMIN
+            - TECNICO
+            - ATENDENTE
+
+    UsuarioLogin:
+      type: object
+      properties:
+        id:
+          type: integer
+        nome:
+          type: string
+        email:
+          type: string
+        perfil:
+          type: string
+          enum:
+            - ADMIN
+            - TECNICO
+            - ATENDENTE
